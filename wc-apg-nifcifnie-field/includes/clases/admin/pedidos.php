@@ -110,7 +110,7 @@ class APG_Campo_NIF_en_Admin_Pedidos {
 			}
 
 			if ( '' !== $valor_nif ) {
-				$campos['nif']['value'] = $valor_nif;
+				$campos['nif']['value'] = apg_nif_limpia_numero( $valor_nif );
 			}
 		}
 
@@ -182,7 +182,7 @@ class APG_Campo_NIF_en_Admin_Pedidos {
 		$heredada = ltrim( $key, '_' ); // `_billing_nif` => `billing_nif` (copia heredada sin guion bajo).
 		// Elimina la copia heredada sin guion bajo para no dejar dos metadatos distintos.
 		$order->delete_meta_data( $heredada );
-		$order->update_meta_data( $key, $value );
+		$order->update_meta_data( $key, apg_nif_limpia_numero( $value ) );
 	}
 
 	/**
@@ -205,15 +205,12 @@ class APG_Campo_NIF_en_Admin_Pedidos {
 			return $datos_cliente;
 		}
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce `get-customer-details` verificado con check_ajax_referer() al principio de esta misma función.
 		if ( isset( $_POST['user_id'], $_POST['type'] ) ) {
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Ídem.
 			$cliente = absint( wp_unslash( $_POST['user_id'] ) );
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Ídem.
 			$formulario = sanitize_text_field( wp_unslash( $_POST['type'] ) );
 
 			if ( $cliente && in_array( $formulario, array( 'billing', 'shipping' ), true ) ) {
-				$datos_cliente[ $formulario . '_nif' ] = get_user_meta( $cliente, $formulario . '_nif', true );
+				$datos_cliente[ $formulario . '_nif' ] = apg_nif_limpia_numero( get_user_meta( $cliente, $formulario . '_nif', true ) );
 			}
 		}
 
@@ -253,8 +250,9 @@ class APG_Campo_NIF_en_Admin_Pedidos {
 		}
 
 		$is_classic_order_edit = in_array( $screen->base, array( 'post', 'post-new' ), true ) && 'shop_order' === $screen->post_type;
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Lectura de sólo vista: decide si encolar CSS en la pantalla de edición de pedidos; no cambia estado ni procesa datos del formulario.
-		$is_hpos_order_edit = 'woocommerce_page_wc-orders' === $screen->id && isset( $_GET['action'] ) && 'edit' === sanitize_key( wp_unslash( $_GET['action'] ) );
+		// Toda la pantalla de pedidos de HPOS, sin mirar `?action=`: las reglas sólo actúan
+		// sobre el panel de dirección en edición, que en el listado no existe.
+		$is_hpos_order_edit = 'woocommerce_page_wc-orders' === $screen->id;
 		if ( ! ( $is_classic_order_edit || $is_hpos_order_edit ) ) {
 			return;
 		}
@@ -374,7 +372,7 @@ function apg_nif_tablas_meta_pedido() {
 	// con el prefijo. (Antes se dependía de esa propiedad inexistente y la limpieza
 	// nunca llegaba a tocar la tabla HPOS, solo postmeta.)
 	$hpos = $wpdb->prefix . 'wc_orders_meta';
-	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Sólo comprueba si existe la tabla HPOS; el nombre va con prepare().
 	$existe = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $hpos ) ) );
 	// phpcs:enable
 	if ( $existe ) {
@@ -414,7 +412,7 @@ function apg_nif_hay_meta_duplicados() {
 
 	// Los nombres de tabla y columna provienen de $wpdb y de literales internos
 	// (nunca de entrada del usuario); los valores van con marcadores %s.
-	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Tablas y columnas internas de $wpdb; los valores, con %s.
 	foreach ( apg_nif_tablas_meta_pedido() as $t ) {
 		$tabla = $t['tabla'];
 		$id    = $t['id'];
@@ -475,7 +473,7 @@ function apg_nif_normaliza_meta_duplicados() {
 
 	// Los nombres de tabla y columna provienen de $wpdb y de literales internos
 	// (nunca de entrada del usuario); los valores van con marcadores %s.
-	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Tablas y columnas internas de $wpdb; los valores, con %s.
 	foreach ( apg_nif_tablas_meta_pedido() as $t ) {
 		$tabla = $t['tabla'];
 		$id    = $t['id'];

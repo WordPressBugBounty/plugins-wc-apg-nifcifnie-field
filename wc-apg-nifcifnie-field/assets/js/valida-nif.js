@@ -68,7 +68,13 @@ jQuery(function ($) {
 
         // Se conservan + y *: forman parte de los números irlandeses antiguos y de los
         // neerlandeses asignados desde 2020.
-        const nif = campoNIF.val().toUpperCase().replace(/[^A-Z0-9+*-]/g, '');
+        // Antes se pasan a latinas las cifras árabes, persas y de ancho completo, y las
+        // letras de ancho completo, como hace el servidor: si no, se borrarían aquí.
+        const nif = String(campoNIF.val() || '')
+            .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660))
+            .replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06F0))
+            .replace(/[\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+            .toUpperCase().replace(/[^A-Z0-9+*-]/g, '');
         campoNIF.val(nif);
         // Si el campo está vacío, no validar ni mostrar errores. Dejamos que WooCommerce
         // se encargue de mostrar el mensaje de "campo obligatorio" si procede.
@@ -82,7 +88,10 @@ jQuery(function ($) {
             action: action,
             billing_nif: nif,
             billing_country: campoPais.val(),
-            shipping_country: campoEnvio.val(),
+            // Sin «¿Enviar a una dirección diferente?» marcada, el país de envío oculto conserva
+            // el de la tienda y anularía la exención: WooCommerce envía entonces a la dirección
+            // de facturación.
+            shipping_country: ($('#ship-to-different-address-checkbox').length && !$('#ship-to-different-address-checkbox').is(':checked')) ? campoPais.val() : campoEnvio.val(),
             nonce: apg_nif_ajax.nonce,
         };
 
@@ -120,7 +129,7 @@ jQuery(function ($) {
                         } else if (requiereVIES && res.valido_vies === 44) {
                             wrapper.append(
                                 '<p id="' + escHtml(infoID) + '" class="checkout-inline-info-message" aria-live="polite" style="display:block;width:100%;margin:8px 0 0;clear:both;box-sizing:border-box;font-size:.875em;line-height:1.4;color:#666;">' +
-                                    escHtml(apg_nif_ajax.vies_info) +
+                                    escHtml(res.provisional ? apg_nif_ajax.vies_info_provisional : apg_nif_ajax.vies_info) +
                                 '</p>'
                             );
                         }

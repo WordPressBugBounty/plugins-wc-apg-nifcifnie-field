@@ -4,10 +4,10 @@ Donate link: https://artprojectgroup.com/shop/donation
 Tags: nif, cif, nie, eori, vies
 Requires at least: 5.0
 Tested up to: 7.2
-Stable tag: 5.0.2
+Stable tag: 5.1.0
 Requires PHP: 7.4
 WC requires at least: 5.6
-WC tested up to: 11.3.1
+WC tested up to: 11.4.1
 License: GNU General Public License v3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -23,6 +23,8 @@ Add to WooCommerce a NIF/CIF/NIE field for all billing and shipping forms, with 
 * You can require the NIF/CIF/NIE field in the billing form.
 * You can require the NIF/CIF/NIE field in the billing form only from a given order amount.
 * You can require the NIF/CIF/NIE field in the shipping form.
+* Compatible with WooCommerce's Universal Commerce Protocol: a purchase placed by an AI assistant is never blocked by the number, which is asked for on the payment page the assistant hands the buyer.
+* The NIF/CIF/NIE field is also asked for on the order payment page when an order reaches it without a number, so orders created in the admin or placed by an AI assistant are not invoiced without it.
 * You can hide the NIF/CIF/NIE field from the shipping form.
 * You can customize the priority (position) of the field.
 * You can validate the NIF/CIF/NIE field.
@@ -187,6 +189,10 @@ Tested on WordPress 7.2, WooCommerce 11.3.1 and PHP 8.5, with real purchases in 
 5. Contextual help in the Help tab, with a panel for every section of the settings.
 
 == Changelog ==
+= 5.1.0 =
+* An order that reaches the order payment page without a number is asked for it there, and a required number has to be filled in before the payment goes through.
+* A purchase placed by an AI assistant over the Universal Commerce Protocol is no longer blocked by the number: the buyer is asked for it on the payment page.
+* New `apg_nif_ask_on_pay_page` filter to stop the field being asked for on the order payment page.
 = 5.0.2 =
 * The contextual help shows the default label, placeholder and error message of each field as the customer reads them, in their own language.
 = 5.0.1 =
@@ -571,6 +577,9 @@ Tested on WordPress 7.2, WooCommerce 11.3.1 and PHP 8.5, with real purchases in 
 * Initial version.
 
 == Upgrade Notice ==
+= 5.1.0 =
+* The order payment page now asks for the NIF/CIF/NIE when an order reaches it without one, and a required number blocks the payment until it is filled in. It affects orders created in the admin and sent out to be paid, and purchases placed by AI assistants.
+
 = 5.0.1 =
 * Security fix: a stored XSS through the NIF field. Update from 4.18.1 or earlier as soon as possible; from 5.0.0 it fixes Dutch and Irish VAT numbers with + or * and several checkout and tax data check details.
 

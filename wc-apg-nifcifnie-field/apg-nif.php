@@ -2,7 +2,7 @@
 /*
 Plugin Name: WC - APG NIF/CIF/NIE Field
 Requires Plugins: woocommerce
-Version: 5.0.2
+Version: 5.1.0
 Plugin URI: https://wordpress.org/plugins/wc-apg-nifcifnie-field/
 Description: Add to WooCommerce a NIF/CIF/NIE field.
 Author URI: https://artprojectgroup.es/
@@ -12,7 +12,7 @@ License URI: https://www.gnu.org/licenses/gpl-3.0.html
 Requires at least: 5.0
 Requires PHP: 7.4
 WC requires at least: 5.6
-WC tested up to: 11.3.1
+WC tested up to: 11.4.1
 Text Domain: wc-apg-nifcifnie-field
 Domain Path: /languages
 
@@ -36,7 +36,7 @@ define( 'DIRECCION_apg_nif', plugin_basename( __FILE__ ) );
  *
  * @var string
  */
-define( 'VERSION_apg_nif', '5.0.2' );
+define( 'VERSION_apg_nif', '5.1.0' );
 
 // Funciones generales de APG. Siempre con ruta absoluta: varios plugins de APG tienen un
 // archivo con este mismo nombre, y una ruta relativa puede resolverse contra el
@@ -198,6 +198,7 @@ if ( is_plugin_active( 'woocommerce/woocommerce.php' ) || is_network_only_plugin
 			// Carga funciones externas.
 			include_once plugin_dir_path( __FILE__ ) . 'includes/clases/fiscal.php';
 			include_once plugin_dir_path( __FILE__ ) . 'includes/clases/pedido.php';
+			include_once plugin_dir_path( __FILE__ ) . 'includes/clases/pago.php';
 			include_once plugin_dir_path( __FILE__ ) . 'includes/clases/vies-pendientes.php';
 			include_once plugin_dir_path( __FILE__ ) . 'includes/clases/registros.php';
 			include_once plugin_dir_path( __FILE__ ) . 'includes/clases/mi-cuenta.php';

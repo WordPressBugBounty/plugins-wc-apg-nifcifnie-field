@@ -228,6 +228,42 @@ class APG_Campo_NIF_en_Pedido {
 	}
 
 	/**
+	 * Indica si la petición en curso es una llamada al Universal Commerce Protocol.
+	 *
+	 * WooCommerce 11.4 abre la tienda a los asistentes de IA por el UCP: el asistente monta el
+	 * carrito, abre una sesión de compra y, al completarla, WooCommerce crea el pedido en
+	 * `pending` y le devuelve la URL de pago para que la pague el comprador. El asistente NO
+	 * puede aportar el NIF: `AbstractCheckoutRoute::update_customer()` recorta la dirección que
+	 * recibe contra una lista cerrada de nueve claves postales (nombre, apellidos, las dos
+	 * líneas de calle, población, provincia, código postal, país y teléfono) y descarta
+	 * cualquier otra, y en todo el código del UCP no hay una sola mención a los campos
+	 * adicionales. Exigírselo, por tanto, no le pide un dato: le cierra la compra con un error
+	 * que no tiene forma de resolver.
+	 *
+	 * Se detecta por la ruta, igual que hace WooCommerce en `StoreApi\Authentication::init()`.
+	 * Con enlaces permanentes simples la ruta llega en `?rest_route=`, así que se mira también
+	 * ahí.
+	 *
+	 * @return bool
+	 */
+	private function apg_nif_es_peticion_ucp(): bool {
+		if ( ! defined( 'REST_REQUEST' ) || true !== REST_REQUEST ) {
+			return false;
+		}
+
+		$ruta = ( isset( $GLOBALS['wp'] ) && is_object( $GLOBALS['wp'] ) && isset( $GLOBALS['wp']->query_vars['rest_route'] ) ) ? (string) $GLOBALS['wp']->query_vars['rest_route'] : '';
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Sólo identifica a qué ruta REST apunta la petición; no cambia nada.
+		if ( '' === $ruta && isset( $_GET['rest_route'] ) && is_string( $_GET['rest_route'] ) ) {
+			// `sanitize_text_field()` borraría los octetos %XX de la ruta; `wp_strip_all_tags()` los conserva.
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Ídem.
+			$ruta = '/' . ltrim( rawurldecode( wp_strip_all_tags( wp_unslash( $_GET['rest_route'] ) ) ), '/' );
+		}
+
+		return 0 === stripos( $ruta, '/wc/ucp/' );
+	}
+
+	/**
 	 * Determina si el campo NIF es obligatorio para un grupo concreto.
 	 *
 	 * Además de la obligatoriedad configurada en ajustes, el formulario de facturación
@@ -246,10 +282,55 @@ class APG_Campo_NIF_en_Pedido {
 	private function apg_nif_es_campo_requerido( string $group, bool $aplica_importe = true ): bool {
 		global $apg_nif_settings;
 
+		// Compra por el UCP: el asistente no tiene forma de aportar el NIF (ver
+		// apg_nif_es_peticion_ucp()), así que exigírselo no recoge el dato: deja al cliente sin
+		// poder comprar. El dato no se pierde: el pedido nace en `pending` y el NIF se le pide al
+		// comprador en la página de pago, antes de cobrar (includes/clases/pago.php). La
+		// validación de formato no se toca: si el número llegara relleno, se sigue validando.
+		if ( $this->apg_nif_es_peticion_ucp() ) {
+			return false;
+		}
+
 		$group                 = 'shipping' === $group ? 'shipping' : 'billing';
 		$setting_key           = 'shipping' === $group ? 'requerido_envio' : 'requerido';
 		$requerido_ajustes     = isset( $apg_nif_settings[ $setting_key ] ) && '1' === $apg_nif_settings[ $setting_key ];
 		$requerido             = $requerido_ajustes || ( $aplica_importe && 'billing' === $group && $this->apg_nif_supera_importe_requerido() );
+		$omitir_obligatoriedad = apply_filters( 'apg_nif_skip_required', false, $group, $requerido_ajustes, $setting_key );
+
+		return $requerido && ! $omitir_obligatoriedad;
+	}
+
+	/**
+	 * Indica si el NIF es obligatorio para un pedido ya creado.
+	 *
+	 * Fuera del checkout no hay carrito con el que comparar el importe mínimo, así que la
+	 * obligatoriedad por importe se resuelve con el total del propio pedido. Se respeta el mismo
+	 * filtro `apg_nif_skip_required` que en el checkout, para que una tienda que lo use no tenga
+	 * que enganchar dos sitios.
+	 *
+	 * @param \WC_Order $order Pedido.
+	 * @param string    $group Grupo de campos: `billing` o `shipping`.
+	 * @return bool
+	 */
+	public function apg_nif_es_requerido_en_pedido( $order, string $group = 'billing' ): bool {
+		global $apg_nif_settings;
+
+		if ( ! $order instanceof WC_Order ) {
+			return false;
+		}
+
+		$group             = 'shipping' === $group ? 'shipping' : 'billing';
+		$setting_key       = 'shipping' === $group ? 'requerido_envio' : 'requerido';
+		$requerido_ajustes = isset( $apg_nif_settings[ $setting_key ] ) && '1' === $apg_nif_settings[ $setting_key ];
+		$requerido         = $requerido_ajustes;
+		$importe           = $this->apg_nif_importe_requerido();
+
+		if ( ! $requerido && 'billing' === $group && $importe > 0 ) {
+			$total     = (float) apply_filters( 'apg_nif_importe_del_pedido', (float) $order->get_total(), $importe );
+			// Mismo margen que en el checkout, para que el redondeo en coma flotante no cambie la respuesta.
+			$requerido = ( $total + 0.0001 ) >= $importe;
+		}
+
 		$omitir_obligatoriedad = apply_filters( 'apg_nif_skip_required', false, $group, $requerido_ajustes, $setting_key );
 
 		return $requerido && ! $omitir_obligatoriedad;

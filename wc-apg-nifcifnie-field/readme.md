@@ -9,13 +9,13 @@ Tags: nif, cif, nie, eori, vies
 Requires at least: 5.0
 
 Tested up to: 7.2
-Stable tag: 5.0.2
+Stable tag: 5.1.0
 
 Requires PHP: 7.4
 
 WC requires at least: 5.6
 
-WC tested up to: 11.3.1
+WC tested up to: 11.4.1
 License: GNU General Public License v3 or later
 
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -34,6 +34,8 @@ Añade a WooCommerce un campo NIF/CIF/NIE en todos los formularios de facturaci�
 - Puedes hacer obligatorio el campo NIF/CIF/NIE en el formulario de facturación.
 - Puedes hacer obligatorio el campo NIF/CIF/NIE en el formulario de facturación solo a partir de un importe de pedido.
 - Puedes hacer obligatorio el campo NIF/CIF/NIE en el formulario de envío.
+- Compatible con el Universal Commerce Protocol de WooCommerce: la compra que hace un asistente de IA nunca se bloquea por el número, que se le pide al comprador en la página de pago a la que el asistente le manda.
+- El campo NIF/CIF/NIE también se pide en la página de pago del pedido cuando llega sin él, así los pedidos creados en el Escritorio o hechos por un asistente de IA no se facturan sin ese dato.
 - Puedes ocultar el campo NIF/CIF/NIE del formulario de envío.
 - Puedes personalizar la prioridad (posición) del campo.
 - Puedes validar el campo NIF/CIF/NIE.
@@ -201,6 +203,12 @@ Probado con WordPress 7.2, WooCommerce 11.3.1 y PHP 8.5, con compras reales en e
 **WC - APG NIF/CIF/NIE Field** es un plugin gratuito. **Art Project Group** no proporciona soporte técnico gratuito, pero ofrece un servicio de [soporte técnico](https://artprojectgroup.es/tienda/soporte-tecnico) de pago para instalación y configuración.
 
 ## Changelog
+
+### 5.1.0
+
+- Si un pedido llega a la página de pago sin NIF, ahora se pide ahí mismo y, cuando es obligatorio, el pago no se completa sin él.
+- Las compras que hace un asistente de IA por el Universal Commerce Protocol ya no se bloquean por el NIF: se le pide al comprador en la página de pago.
+- Nuevo filtro `apg_nif_ask_on_pay_page` para no pedir el campo en la página de pago del pedido.
 
 ### 5.0.2
 
